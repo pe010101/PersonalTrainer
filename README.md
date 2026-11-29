@@ -1,58 +1,50 @@
-# React — Personal Trainer, итоговый проект
+# Personal Trainer
 
-CRUD клиентов/тренировок, календарь, CSV и статистика. Официальные Part 1–4 отсутствуют; не объявлять собственные этапы их точным восстановлением.
+Front end for a personal trainer company's customer database, made with React, TypeScript and Vite.
+It uses the [Personal Trainer REST API](https://juhahinkula.github.io/personaltrainerdocs/).
 
-Маршрут: прочитать условия → установить зависимости → запустить → пройти проверки → подготовить к сдаче.
+**Live app:** https://pe010101.github.io/PersonalTrainer/
 
-## Условия
+## Features
 
-- [final-frontend-personal-trainer.md](docs/materials/homework-2026-10-03/assignments/final-frontend-personal-trainer.md)
+- **Customers:** list with search and sorting; add, edit and delete (with confirmation); add a training to a customer; export all customers to CSV
+- **Trainings:** list with search and sorting, customer name and date as `dd.mm.yyyy hh:mm`; add and delete (with confirmation)
+- **Calendar:** all trainings by month, week or day
+- **Statistics:** bar chart of total minutes per activity
+- **Reset database:** restores the API's original demo data
 
-## Запуск из чистой копии
+## Libraries
 
-Нужны Node.js (>=22.12.0) и npm. Откройте терминал в корне этого репозитория рядом с package.json.
+- [MUI X Date Pickers](https://mui.com/x/react-date-pickers/) (with Material UI) for choosing the training date and time
+- [Day.js](https://day.js.org/) for date formatting
+- [Lodash](https://lodash.com/) (`groupBy`, `sumBy`) for the statistics
+- [Recharts](https://recharts.org/) for the bar chart
+- [Vitest](https://vitest.dev/) and [Testing Library](https://testing-library.com/) for tests
+- [gh-pages](https://github.com/tschaub/gh-pages) for deployment
 
-~~~bash
-node --version
-npm --version
+## Getting started
+
+Requires Node.js 22.12 or newer.
+
+```bash
 npm ci
 npm run dev
-~~~
+```
 
-Откройте локальный адрес, показанный Vite в терминале. Остановка: Ctrl+C.
+Open the address that Vite prints in the terminal.
 
-Если нужен внешний сервис, скопируйте .env.example в .env и заполните параметры по руководству. Настоящий .env не включён. Для demo используйте параметры исходного руководства.
+## Checks
 
-## Проверка
-
-~~~bash
+```bash
 npm run typecheck
 npm test
 npm run build
-~~~
-
-В этой упаковке установки и проверки не выполнялись. Сборка, браузер, macOS и реальное устройство имеют отдельный статус; наличие файлов не означает готовность к сдаче.
-
-## Разбор и материалы
-
-- [Исходное руководство приложения](docs/PROJECT-README.md)
-
-
-## Зависимости и открытые проверки
-
-- Внешний API, доступ к сети или настройки сервиса могут требоваться по исходному руководству. Доступность сервиса сейчас не проверялась.
-
-## Объективные пробелы
-
-- Personal Trainer official Part 1–4 отсутствуют в исходных материалах.
-
-
-## Единый запуск
-
-```bash
-bash ./build-and-run.sh --list
-bash ./build-and-run.sh
 ```
 
-[Запуск и перенос в свой GitHub](docs/CLIENT-HANDOFF.md).
+## Deployment
 
+```bash
+npm run deploy
+```
+
+This builds the app and publishes the `dist` folder to the `gh-pages` branch.
