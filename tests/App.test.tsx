@@ -1,119 +1,136 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
-import { createSeed } from '../src/demo';
+import { DemoRepository, createSeed } from '../src/demo';
+
+// Most tests use the local demo data instead of the real REST API.
+const demo = () => new DemoRepository(localStorage);
 import type { Repository } from '../src/types';
 
-describe('интерфейс Personal Trainer', () => {
-  it('показывает демо, поиск и пустой результат без обращения к сети', async () => {
+describe('Personal Trainer interface', () => {
+  it('shows customers, search and an empty result without network access', async () => {
     const fetcher = vi.spyOn(globalThis, 'fetch');
-    render(<App />);
-    expect(await screen.findByText('Алина Морозова')).toBeInTheDocument();
-    expect(screen.getByText('Демо · локально')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Поиск клиентов'), { target: { value: 'неизвестный' } });
-    expect(screen.getByText('Ничего не найдено')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Очистить поиск' }));
-    expect(screen.getByText('София Ким')).toBeInTheDocument();
+    render(<App repository={demo()} />);
+    expect(await screen.findByText('Alina Moore')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search customers'), { target: { value: 'unknown' } });
+    expect(screen.getByText('Nothing found')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByText('Sofia Kim')).toBeInTheDocument();
     expect(fetcher).not.toHaveBeenCalled();
     fetcher.mockRestore();
   });
-  it('проверяет форму и создаёт, редактирует, удаляет клиента', async () => {
-    render(<App />);
-    await screen.findByText('Алина Морозова');
-    fireEvent.click(screen.getByRole('button', { name: '+ Новый клиент' }));
-    expect(screen.getByLabelText('Имя')).toHaveFocus();
-    fireEvent.submit(screen.getByRole('form', { name: 'Форма клиента' }));
-    expect(screen.getAllByText('Заполните поле.')).toHaveLength(7);
-    const fields = { Имя: 'Тест', Фамилия: 'Студент', Email: 'student@example.test', Телефон: '+358 401234567', 'Улица и дом': 'Test street 1', 'Почтовый индекс': '00100', Город: 'Turku' };
-    for (const [label, value] of Object.entries(fields)) fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    fireEvent.submit(screen.getByRole('form', { name: 'Форма клиента' }));
-    await screen.findByText('Тест Студент');
-    fireEvent.click(screen.getByRole('button', { name: 'Редактировать Тест Студент' }));
-    fireEvent.change(screen.getByLabelText('Город'), { target: { value: 'Tampere' } });
-    fireEvent.submit(screen.getByRole('form', { name: 'Форма клиента' }));
+  it('validates the form and creates, edits and deletes a customer', async () => {
+    render(<App repository={demo()} />);
+    await screen.findByText('Alina Moore');
+    fireEvent.click(screen.getByRole('button', { name: '+ New customer' }));
+    expect(screen.getByLabelText('First name')).toHaveFocus();
+    fireEvent.submit(screen.getByRole('form', { name: 'Customer form' }));
+    expect(screen.getAllByText('This field is required.')).toHaveLength(7);
+    const fields = {
+      'First name': 'Test',
+      'Last name': 'Student',
+      Email: 'student@example.test',
+      Phone: '+358 401234567',
+      'Street address': 'Test street 1',
+      Postcode: '00100',
+      City: 'Turku',
+    };
+    for (const [label, value] of Object.entries(fields))
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Customer form' }));
+    await screen.findByText('Test Student');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Test Student' }));
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Tampere' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Customer form' }));
     await screen.findByText('Tampere');
-    fireEvent.click(screen.getByRole('button', { name: 'Удалить Тест Студент' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Удалить клиента и тренировки' }));
-    await waitFor(() => expect(screen.queryByText('Тест Студент')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Test Student' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete customer and trainings' }));
+    await waitFor(() => expect(screen.queryByText('Test Student')).not.toBeInTheDocument());
   });
-  it('создаёт занятие, отображает в календаре и удаляет из карточки', async () => {
-    render(<App />);
-    await screen.findByText('Алина Морозова');
-    fireEvent.click(screen.getByRole('button', { name: 'Тренировка для Алина Морозова' }));
-    expect(screen.getByLabelText('Клиент')).toHaveValue('c1');
-    fireEvent.change(screen.getByLabelText('Активность'), { target: { value: 'Проверка календаря' } });
-    fireEvent.change(screen.getByLabelText('Длительность, мин'), { target: { value: '35' } });
-    fireEvent.submit(screen.getByRole('form', { name: 'Форма тренировки' }));
-    await screen.findByText('Тренировка добавлена в список и календарь.');
-    fireEvent.click(screen.getByRole('button', { name: 'Календарь' }));
-    const event = screen.getByRole('button', { name: /Проверка календаря, Алина Морозова/ });
+  it('creates a session, shows it in the calendar and deletes it from the card', async () => {
+    render(<App repository={demo()} />);
+    await screen.findByText('Alina Moore');
+    fireEvent.click(screen.getByRole('button', { name: 'Training for Alina Moore' }));
+    expect(screen.getByLabelText('Customer')).toHaveValue('c1');
+    fireEvent.change(screen.getByLabelText('Activity'), { target: { value: 'Calendar check' } });
+    fireEvent.change(screen.getByLabelText('Duration, min'), { target: { value: '35' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Training form' }));
+    await screen.findByText('Training added to the list and calendar.');
+    fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
+    const event = screen.getByRole('button', { name: /Calendar check, Alina Moore/ });
     expect(event).toBeInTheDocument();
     fireEvent.click(event);
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('35 минут')).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Удалить тренировку' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Удалить тренировку' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Проверка календаря, Алина Морозова/ })).not.toBeInTheDocument());
+    expect(within(dialog).getByText('35 minutes')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete training' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete training' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Calendar check, Alina Moore/ })).not.toBeInTheDocument(),
+    );
   });
-  it('отменяет каскадное удаление и закрывает окно клавишей Escape', async () => {
-    render(<App />);
-    await screen.findByText('Алина Морозова');
-    fireEvent.click(screen.getByRole('button', { name: 'Удалить Алина Морозова' }));
-    expect(screen.getByText(/вместе со всеми связанными тренировками \(2\)/)).toBeInTheDocument();
+  it('cancels the cascading delete and closes the dialog with Escape', async () => {
+    render(<App repository={demo()} />);
+    await screen.findByText('Alina Moore');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Alina Moore' }));
+    expect(screen.getByText(/together with all related trainings \(2\)/)).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Алина Морозова')).toBeInTheDocument();
+    expect(screen.getByText('Alina Moore')).toBeInTheDocument();
   });
-  it('переключает календарь, показывает итоги и сортирует тренировки', async () => {
-    render(<App />);
-    await screen.findByText('Алина Морозова');
-    fireEvent.click(screen.getByRole('button', { name: 'Календарь' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Неделя' }));
-    expect(screen.getByRole('button', { name: 'Неделя' })).toHaveAttribute('aria-pressed', 'true');
+  it('switches the calendar, shows totals and sorts trainings', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-05T12:00:00'));
+    render(<App repository={demo()} />);
+    await screen.findByText('Alina Moore');
+    fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+    expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('heading', { name: '05.10.2026 — 11.10.2026' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Следующий период' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next period' }));
     expect(screen.getByRole('heading', { name: '12.10.2026 — 18.10.2026' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Статистика' }));
-    expect(screen.getByText('5 ч 5 мин')).toBeInTheDocument();
-    expect(screen.getByText(/Итог: 305 минут, 6 тренировок/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Тренировки' }));
-    fireEvent.change(screen.getByLabelText('Сортировать тренировки'), { target: { value: 'duration-desc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Day' }));
+    expect(screen.getByRole('heading', { name: 'Mon 12.10.2026' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next period' }));
+    expect(screen.getByRole('heading', { name: 'Tue 13.10.2026' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Statistics' }));
+    expect(screen.getByText('5 h 5 min')).toBeInTheDocument();
+    expect(screen.getByText(/Total: 305 minutes, 6 trainings/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trainings' }));
+    fireEvent.change(screen.getByLabelText('Sort trainings'), { target: { value: 'duration-desc' } });
     const rows = screen.getAllByRole('row');
     expect(within(rows[1]).getByText('60')).toBeInTheDocument();
+    vi.useRealTimers();
   });
-  it('показывает ошибку и позволяет повторить загрузку', async () => {
-    const repository = { list: vi.fn().mockRejectedValueOnce(new Error('HTTP 503')).mockResolvedValue(createSeed()), saveCustomer: vi.fn(), deleteCustomer: vi.fn(), addTraining: vi.fn(), deleteTraining: vi.fn() } as Repository;
+  it('shows an error and allows reloading', async () => {
+    const repository = {
+      list: vi.fn().mockRejectedValueOnce(new Error('HTTP 503')).mockResolvedValue(createSeed()),
+      saveCustomer: vi.fn(),
+      deleteCustomer: vi.fn(),
+      addTraining: vi.fn(),
+      deleteTraining: vi.fn(),
+    } as Repository;
     render(<App repository={repository} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503');
-    fireEvent.click(screen.getByRole('button', { name: 'Повторить загрузку' }));
-    expect(await screen.findByText('Алина Морозова')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('Alina Moore')).toBeInTheDocument();
   });
-  it('не включает API без явного выбора и предупреждает перед переключением', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const fetcher = vi.spyOn(globalThis, 'fetch');
-    render(<App enableLive />);
-    await screen.findByText('Алина Морозова');
-    fireEvent.click(screen.getByRole('button', { name: 'API' }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('общий API'));
-    expect(fetcher).not.toHaveBeenCalled();
-    expect(screen.getByText('Демо · локально')).toBeInTheDocument();
-    confirm.mockRestore(); fetcher.mockRestore();
-  });
-  it('перед записью в API требует подтверждения, отмена не вызывает POST', async () => {
+  it('loads customers and trainings from the REST API by default', async () => {
     const base = 'https://trainer.example/api/';
     const seed = createSeed().customers[0];
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true).mockReturnValueOnce(false);
-    const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => new Response(String(url).endsWith('gettrainings') ? '[]' : JSON.stringify({ _embedded: { customers: [{ ...seed, _links: { self: { href: `${base}customers/42` } } }] } })));
-    render(<App enableLive apiUrl={base} />);
-    await screen.findByText('Алина Морозова');
-    fireEvent.click(screen.getByRole('button', { name: 'API' }));
-    await waitFor(() => expect(screen.getByText('API · общая база')).toBeInTheDocument());
-    await screen.findByRole('button', { name: 'Редактировать Алина Морозова' });
-    fireEvent.click(screen.getByRole('button', { name: 'Редактировать Алина Морозова' }));
-    fireEvent.change(screen.getByLabelText('Город'), { target: { value: 'Turku' } });
-    fireEvent.submit(screen.getByRole('form', { name: 'Форма клиента' }));
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('ОБЩУЮ учебную базу'));
-    expect(fetcher.mock.calls.every(call => !call[1]?.method || call[1].method === 'GET')).toBe(true);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async (url) =>
+        new Response(
+          String(url).endsWith('gettrainings')
+            ? '[]'
+            : JSON.stringify({
+              _embedded: { customers: [{ ...seed, _links: { self: { href: `${base}customers/42` } } }] },
+            }),
+        ),
+    );
+    render(<App apiUrl={base} />);
+    expect(await screen.findByText('Alina Moore')).toBeInTheDocument();
+    expect(fetcher).toHaveBeenCalledWith(`${base}customers`, expect.anything());
+    expect(fetcher).toHaveBeenCalledWith(`${base}gettrainings`, expect.anything());
+    fetcher.mockRestore();
   });
 });
